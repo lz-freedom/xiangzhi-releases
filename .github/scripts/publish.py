@@ -23,10 +23,11 @@ APP = "app.xiangzhi.mac"
 UPDATE_KEY = "HsujgX1ASv/7sjKGsq3n1KFhyizcjBkgljHb31B7xgk="
 FILES = Path("incoming")
 NOTES = "notes.md"
-# A rehearsal is signed with a key of its own, which no released app accepts.
-# It is a prerelease, which no app is offered.
+# A rehearsal is of a test app and signed with a key of its own, which no
+# released app accepts. It is a prerelease, which no app is offered.
 REHEARSAL = re.compile(r"0\.0\.0-rehearsal\.\d+")
 REHEARSAL_KEY = "rehearsal-key.pub"
+REHEARSAL_APP = "app.xiangzhi.updatetest"
 
 
 def need(ok, message):
@@ -68,11 +69,12 @@ def check(version):
     wanted = {f"xiang-zhi-{version}-arm64.dmg", f"xiang-zhi-{version}-darwin-arm64.tar.gz",
               "update-darwin-arm64.json", "install.sh", "SHA256SUMS", NOTES}
     delta = re.compile(rf"xiang-zhi-[0-9A-Za-z.-]+-to-{v}-darwin-arm64\.delta")
-    key = UPDATE_KEY
+    key, app = UPDATE_KEY, APP
     if REHEARSAL.fullmatch(version):
         wanted.add(REHEARSAL_KEY)
         need(REHEARSAL_KEY in names, "a rehearsal without its key")
         key = (FILES / REHEARSAL_KEY).read_text().strip()
+        app = REHEARSAL_APP
         need(key != UPDATE_KEY, "a rehearsal signed with the release key")
     need(all((FILES / n).is_file() and not (FILES / n).is_symlink() for n in names), "something that is not a file")
     need(not wanted - names, f"missing {sorted(wanted - names)}")
@@ -99,7 +101,7 @@ def check(version):
         need(name in names and name not in seen, f"the manifest names {name}")
         seen.add(name)
         need((FILES / name).stat().st_size == f["size"], f"{name} has another size than the manifest says")
-        statement = (f"mygo-update-file-2\napp {APP}\nkind {kind}\ntarget darwin-arm64\nversion {version}\n"
+        statement = (f"mygo-update-file-2\napp {app}\nkind {kind}\ntarget darwin-arm64\nversion {version}\n"
                      f"from {base}\nsha256 {sha256(FILES / name)}\n").encode()
         need(verify(key, statement, f["signature2"]), f"{name} is not signed with the update key")
     need(seen == {n for n in names if n.endswith((".tar.gz", ".delta"))}, "files the manifest does not name")
