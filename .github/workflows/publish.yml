@@ -1,0 +1,36 @@
+# Publishes a release from a branch incoming/vX.Y.Z, which holds its files in
+# incoming/. Only who can write to this repository can push such a branch: a
+# pull request, or a push to a fork, never runs this here.
+#
+# The release is a draft until every file is in and checked; publishing it, as
+# the latest, is the last step. A run that failed can be run again.
+name: publish
+
+on:
+  push:
+    branches: ["incoming/v*"]
+
+permissions: {}
+
+concurrency:
+  group: publish
+
+jobs:
+  publish:
+    if: github.repository == 'lz-freedom/xiangzhi-releases'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the files
+        run: python3 .github/scripts/publish.py check "$GITHUB_REF_NAME"
+      - name: Publish
+        run: python3 .github/scripts/publish.py publish "$GITHUB_REF_NAME"
+      - name: Update the change log
+        run: python3 .github/scripts/publish.py changelog "$GITHUB_REF_NAME"
+      - name: Remove the incoming branch
+        run: git push origin --delete "$GITHUB_REF_NAME"
