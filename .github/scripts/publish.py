@@ -85,7 +85,7 @@ def check(version):
     for line in (FILES / "SHA256SUMS").read_text().splitlines():
         digest, _, name = line.partition("  ")
         sums[name] = digest
-    listed = {n for n in names if n.endswith((".dmg", ".tar.gz"))} | {"install.sh"}
+    listed = {n for n in names if n.endswith((".dmg", ".tar.gz", ".delta"))} | {"install.sh"}
     need(set(sums) == listed, f"SHA256SUMS lists {sorted(sums)}")
     for name, digest in sums.items():
         need(sha256(FILES / name) == digest, f"{name} is not the file SHA256SUMS lists")
